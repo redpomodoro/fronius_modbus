@@ -11,11 +11,22 @@ import asyncio
 
 from pymodbus.client import AsyncModbusTcpClient
 try:
-    # For newer pymodbus versions (3.9.x+)
+    # pymodbus 3.9.x - 3.1x.x
     from pymodbus.pdu.pdu import unpack_bitstring
 except ImportError:
-    # For older pymodbus versions (3.8.x and below)
-    from pymodbus.utilities import unpack_bitstring
+    try:
+        # pymodbus 3.8.x and below
+        from pymodbus.utilities import unpack_bitstring
+    except ImportError:
+        # Newer pymodbus versions no longer export it: same behaviour, local copy
+        def unpack_bitstring(data: bytes) -> list[bool]:
+            """Unpack bytes into a list of bits, least significant bit of each byte first."""
+            bits = []
+            for value in data:
+                for _ in range(8):
+                    bits.append((value & 1) == 1)
+                    value >>= 1
+            return bits
 from pymodbus.exceptions import ModbusIOException, ConnectionException
 from pymodbus import ExceptionResponse
 
